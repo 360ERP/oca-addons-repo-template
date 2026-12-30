@@ -26,7 +26,7 @@ pipx install copier
 pipx install pre-commit
 pipx ensurepath
 # Clone this template and answer its questions
-copier copy --UNSAFE https://github.com/OCA/oca-addons-repo-template.git some-repo
+copier copy https://github.com/OCA/oca-addons-repo-template.git some-repo
 # Commit that
 cd some-repo
 git add .
@@ -40,11 +40,11 @@ Quick answer to update a repo:
 ```bash
 # Update the repo
 cd some-repo
-copier update --UNSAFE
+copier update
 # Reformat updated files
 pre-commit run
 # Commit update
-git commit -am 'Updated from template'
+git commit -am '[IMP] update dotfiles'
 # Reformat all other files, in case some pre-commit configuration was updated
 pre-commit run -a || git commit -am 'Reformatted after template update'
 ```

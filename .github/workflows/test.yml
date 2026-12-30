@@ -7,6 +7,9 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ${{matrix.machine}}
@@ -14,15 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - odoo-version: 13.0
-            python-version: 3.8
-            machine: ubuntu-22.04
-          - odoo-version: 14.0
-            python-version: 3.8
-            machine: ubuntu-22.04
-          - odoo-version: 15.0
-            python-version: 3.8
-            machine: ubuntu-22.04
           - odoo-version: 16.0
             python-version: "3.10"
             machine: ubuntu-22.04
@@ -35,25 +29,33 @@ jobs:
           - odoo-version: 19.0
             python-version: "3.12"
             machine: ubuntu-24.04
+          - odoo-version: 20.0
+            python-version: "3.12"
+            machine: ubuntu-26.04
     steps:
       # Prepare environment
-      - uses: actions/checkout@v4
-      - name: Install poetry
-        run: pipx install poetry
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # Install specific alternate python versions required by hooks
-      - name: Install python
-        uses: actions/setup-python@v4
+      # This project requires python >= 3.11. The rendered template CI uses other
+      # python versions per Odoo version, so we still need those available for the
+      # pre-commit hooks installation test.
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.11"
+
+      - name: Install python for rendered pre-commit hooks
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: poetry
 
       # Let tests issue git commits
       - run: git config --global user.name CI
       - run: git config --global user.email CI@GITHUB
 
       # Run all tests
-      - run: poetry install
-      - run: poetry run pytest --color yes
+      - run: uv run pytest --color yes -v
         env:
           SELECTED_ODOO_VERSIONS: ${{ matrix.odoo-version }}

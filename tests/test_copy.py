@@ -2,7 +2,7 @@ from pathlib import Path
 
 import packaging.version
 import yaml
-from copier.main import run_copy
+from copier import run_copy
 
 # Change this one in case it becomes a mandatory check
 SOME_PYLINT_OPTIONAL_CHECK = "redefined-builtin"
@@ -28,16 +28,15 @@ def test_bootstrap(tmp_path: Path, odoo_version: float, cloned_template: Path):
     data = {
         "odoo_version": odoo_version,
         "repo_slug": REPO_SLUG,
-        "repo_name": "Test repo",
-        "repo_description": "Test repo description",
-        "ci": "Travis",
     }
-    run_copy(str(cloned_template), tmp_path, data=data, defaults=True, unsafe=True)
+    run_copy(str(cloned_template), tmp_path, data=data, defaults=True)
     # When loading YAML files, we are also testing their syntax is correct, which
     # can be a little bit tricky due to the way both Jinja and YAML handle whitespace
     answers = yaml.safe_load((tmp_path / ".copier-answers.yml").read_text())
     for key, value in data.items():
         assert answers[key] == value
+    # 360ERP: all other questions are hidden, so their answers are not recorded
+    assert {key for key in answers if not key.startswith("_")} == set(data)
     # Assert linter config files look like they were looking before
     pylintrc_mandatory = (tmp_path / ".pylintrc-mandatory").read_text()
     assert "disable=all\n" in pylintrc_mandatory
@@ -51,51 +50,51 @@ def test_bootstrap(tmp_path: Path, odoo_version: float, cloned_template: Path):
         # underscores
         valid_odoo_versions = "valid-odoo-versions"
     assert f"{valid_odoo_versions}={odoo_version}" in pylintrc_mandatory
+    if odoo_version >= 13:
+        expected_deprecated_modules = "pdb,pudb,ipdb,bs4"
+        if odoo_version >= 20:
+            expected_deprecated_modules += ",pytz"
+        assert "[IMPORTS]" in pylintrc_mandatory
+        assert f"deprecated-modules={expected_deprecated_modules}" in pylintrc_mandatory
+        assert "deprecated-module," in pylintrc_mandatory
     assert SOME_PYLINT_OPTIONAL_CHECK not in pylintrc_mandatory
+    if odoo_version >= 13:
+        # 360ERP: our own author, and proprietary licenses are allowed
+        assert "required-authors=360 ERP\n" in pylintrc_mandatory.replace("_", "-")
+        assert ",OPL-1,Other proprietary\n" in pylintrc_mandatory
     pylintrc_optional = (tmp_path / ".pylintrc").read_text()
     assert "disable=all\n" in pylintrc_optional
     assert "# This .pylintrc contains" in pylintrc_optional
     assert f"{valid_odoo_versions}={odoo_version}" in pylintrc_optional
+    if odoo_version >= 13:
+        assert f"deprecated-modules={expected_deprecated_modules}" in pylintrc_optional
+        assert "deprecated-module," in pylintrc_optional
     assert SOME_PYLINT_OPTIONAL_CHECK in pylintrc_optional
-    if odoo_version < 17:
-        flake8 = (tmp_path / ".flake8").read_text()
-        assert "[flake8]" in flake8
-    else:
-        ruff = (tmp_path / ".ruff.toml").read_text()
-        assert "[lint]" in ruff
-    if odoo_version > 12 and odoo_version < 17:
-        isort = (tmp_path / ".isort.cfg").read_text()
-        assert "[settings]" in isort
+    # 360ERP: ruff is used for all versions
+    ruff = (tmp_path / ".ruff.toml").read_text()
+    assert "[lint]" in ruff
+    assert 'author = "360ERP"' in ruff
+    assert not (tmp_path / ".isort.cfg").exists()
+    # 360ERP: copyright headers are inserted automatically
+    assert "360ERP" in (tmp_path / ".copyright_template").read_text()
+    pre_commit_config = yaml.safe_load(
+        (tmp_path / ".pre-commit-config.yaml").read_text()
+    )
+    hooks = [
+        hook["id"] for repo in pre_commit_config["repos"] for hook in repo["hooks"]
+    ]
+    assert "autocopyright" in hooks
     assert not (tmp_path / ".gitmodules").is_file()
-    # Assert other files
-    license_ = (tmp_path / "LICENSE").read_text()
-    assert "GNU AFFERO GENERAL PUBLIC LICENSE" in license_
     # Workflows for the subprojects are copied
     assert (tmp_path / ".github" / "workflows" / "pre-commit.yml").is_file()
-    assert (tmp_path / ".github" / "workflows" / "stale.yml").is_file()
+    # 360ERP: these workflows are disabled
+    assert not (tmp_path / ".github" / "workflows" / "test.yml").exists()
+    assert not (tmp_path / ".github" / "workflows" / "stale.yml").exists()
     # Workflows for the template itself are not copied
     assert not (tmp_path / ".github" / "workflows" / "lint.yml").is_file()
-    # Assert badges in readme; this is testing the repo_id macro
-    readme = (tmp_path / "README.md").read_text()
-    assert (
-        f"[![Runboat](https://img.shields.io/badge/runboat-Try%20me-875A7B.png)](https://runboat.odoo-community.org/builds?repo=OCA/{REPO_SLUG}&target_branch={odoo_version})"  # noqa: B950
-        in readme
-    )
-    assert (
-        f"[![Build Status](https://travis-ci.com/OCA/{REPO_SLUG}.svg?branch={odoo_version})](https://travis-ci.com/OCA/{REPO_SLUG})"  # noqa: B950
-        in readme
-    )
-    assert (
-        f"[![codecov](https://codecov.io/gh/OCA/{REPO_SLUG}/branch/{odoo_version}/graph/badge.svg)](https://codecov.io/gh/OCA/{REPO_SLUG})"  # noqa: B950
-        in readme
-    )
-    odoo_version_tr = str(odoo_version).replace(".", "-")
-    assert (
-        f"[![Translation Status](https://translation.odoo-community.org/widgets/{REPO_SLUG}-{odoo_version_tr}/-/svg-badge.svg)](https://translation.odoo-community.org/engage/{REPO_SLUG}-{odoo_version_tr}/?utm_source=widget)"  # noqa: B950
-        in readme
-    )
-    assert "# Test repo" in readme
-    assert data["repo_description"] in readme
+    # 360ERP: these files are not provided by the template
+    for file_ in ("LICENSE", "README.md", "renovate.json"):
+        assert not (tmp_path / file_).exists()
     # Assert no stuff specific for this repo is found
     garbage = (
         "setup.cfg",

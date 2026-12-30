@@ -25,6 +25,14 @@ extend-select = [
     {%- endfor %}
 ]
 extend-safe-fixes = ["UP008"]
+{%- if odoo_version >= 20.0 %}
+extend-ignore = [
+    "RUF012",  # mutable-class-default
+    "PLW0642",  # self-or-cls-assignment
+    "N999",  # 360ERP: invalid-module-name, as our modules start with 360_
+    "SIM117",  # 360ERP: multiple-with-statements
+]
+{%- endif %}
 exclude = ["setup/*"]
 # 360ERP: ignore "UP007 Use `X | Y` for type annotations" in pydantic models
 ignore = ["UP007"]

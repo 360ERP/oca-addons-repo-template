@@ -5,6 +5,9 @@
 load-plugins=pylint_odoo
 score=n
 
+[IMPORTS]
+deprecated-modules=pdb,pudb,ipdb,bs4{%- if odoo_version >= 20 %},pytz{%- endif %}
+
 [ODOOLINT]
 {%- if odoo_version < 16 %}
 readme_template_url="https://github.com/OCA/maintainer-tools/blob/master/template/module/README.rst"
@@ -46,6 +49,7 @@ enable=anomalous-backslash-in-string,
     assignment-from-none,
     attribute-deprecated,
     dangerous-default-value,
+    deprecated-module,
     development-status-allowed,
     duplicate-key,
     eval-used,
@@ -115,6 +119,7 @@ enable=anomalous-backslash-in-string,
     category-allowed,
     deprecated-name-get,
     deprecated-odoo-model-method,
+    deprecated-self-cr,
     inheritable-method-lambda,
     inheritable-method-string,
     invalid-email,
@@ -129,11 +134,15 @@ enable=anomalous-backslash-in-string,
     translation-format-interpolation,
     translation-format-truncated,
 #    translation-fstring-interpolation, We don't want to enforce this check
+    translation-injection,
 #    translation-not-lazy,  We don't want to enforce this check
     translation-too-few-args,
     translation-too-many-args,
     translation-unsupported-format,
     no-write-in-compute
+{%- endif %}
+{%- if odoo_version >= 20 %},
+    manifest-summary-multiline
 {%- endif %}
 {%- block optional_checks %}{% endblock %}
 
