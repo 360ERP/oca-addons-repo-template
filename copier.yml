@@ -3,18 +3,9 @@ _templates_suffix: .jinja
 _subdirectory: src
 _min_copier_version: "9"
 
-_tasks:
-  - rm -f {% if ci != "Travis" %}.travis.yml{% endif %} .t2d.yml
-  - "{% if odoo_version >= 18 %}rm -f .prettierrc.yml .eslintrc.yml{% endif %}"
-
-_migrations:
-  - version: v1.3.6
-    after:
-      - rm -f CONTRIBUTING.md
-
 odoo_version:
   type: float
-  default: 19.0
+  default: 20.0
   choices:
     - 10.0
     - 11.0
@@ -92,35 +83,6 @@ odoo_test_flavor:
   help: Which Odoo flavor should be used for CI tests ?
   when: false
 
-travis_apt_sources:
-  type: yaml
-  default: []
-  help: >
-    If you need to activate extra apt sources in Travis, this is the place. It must be a
-    YAML list with aliases listed here:
-    https://github.com/travis-ci/apt-source-safelist/blob/master/ubuntu.json.
-
-    Example: [heroku, mono]
-  when: &ci_is_travis "{{ ci == 'Travis' }}"
-
-travis_apt_packages:
-  type: yaml
-  default: []
-  help: >
-    Do you need extra apt packages in Travis? Add them here as a YAML list.
-
-    Example: [docker, vim]
-  when: *ci_is_travis
-
-dependency_installation_mode:
-  default: PIP
-  type: str
-  choices:
-    - OCA
-    - PIP
-  help: Choose how to install module dependencies.
-  when: *ci_is_travis
-
 use_pyproject_toml:
   default: "{% if odoo_version < 17.0 -%}no{% else %}yes{% endif %}"
   type: bool
@@ -133,6 +95,12 @@ generate_requirements_txt:
   help:
     Generate requirements.txt from addons manifests and optional overrides in setup.py
     files. Fails in 360ERP repos, likely because addons are in the custom subdirectory.
+  when: false
+
+postgres_image:
+  type: str
+  default: ""
+  help: "Custom PostgreSQL Docker image to use in CI (e.g. pgvector/pgvector:pg16). Leave empty to use the default image for the Odoo version."
   when: false
 
 use_ruff:
@@ -202,6 +170,12 @@ github_enable_stale_action:
   type: bool
   default: no
   help: Create GitHub 'stale' action?
+  when: false
+
+enable_renovate:
+  type: bool
+  default: no
+  help: Create renovate.json to let Renovate propose template updates?
   when: false
 
 github_ci_extra_env:
