@@ -244,6 +244,8 @@ repos:
       {%- if odoo_version >= 20 %}
         args:
           - --fix
+          # 360ERP: keep README.md, as the fix renames it without converting it
+          - --disable=prefer-readme-rst
       {%- endif %}
       - id: oca-checks-po
         args:

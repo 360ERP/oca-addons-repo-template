@@ -29,6 +29,8 @@ extend-safe-fixes = ["UP008"]
 extend-ignore = [
     "RUF012",  # mutable-class-default
     "PLW0642",  # self-or-cls-assignment
+    "N999",  # 360ERP: invalid-module-name, as our modules start with 360_
+    "SIM117",  # 360ERP: multiple-with-statements
 ]
 {%- endif %}
 exclude = ["setup/*"]
